@@ -35,7 +35,7 @@ The strategy is long when the close is above its slow simple moving average and 
 
 The predeclared pairs are **20/100, 50/200, and 100/200 sessions**, tested on **NIFTY 50 (`^NSEI`) and NIFTY Bank (`^NSEBANK`)**. For each pair and asset, the eligible history is split chronologically: first 70% for training, final 30% as a holdout. The grid is not optimized on the holdout. Metrics include cumulative return, CAGR, annualized volatility, zero-risk-free Sharpe, and maximum drawdown.
 
-See `outputs/robustness_metrics.csv`, `outputs/robustness_summary.md`, and `outputs/robustness_oos.svg`. This holdout is a single historical regime, not independent evidence of persistent performance. A stronger next step would use multiple walk-forward windows and preserve a final untouched period.
+See the published metrics table at `outputs/robustness_metrics.csv` and the interpretation at `outputs/robustness_summary.md`. The runner also generates an out-of-sample chart locally. This holdout is a single historical regime, not independent evidence of persistent performance. A stronger next step would use multiple walk-forward windows and preserve a final untouched period.
 
 ## Study 2: return dependence
 
@@ -49,7 +49,7 @@ At each month's final available session, the score is `close[t-21] / close[t-252
 
 **Critical limitation:** `config/nifty50_members_2026-11-25.csv` is today's (snapshot-date) member list applied backward. This omits historical removals and failures and can include companies before they joined. It creates survivorship and look-ahead bias. The stock-level return is **illustrative only** and must not be presented as a valid historical index strategy. A defensible study needs point-in-time constituent membership, delisted securities, validated corporate actions, and more realistic execution costs.
 
-See `outputs/cross_sectional_metrics.csv`, `outputs/cross_sectional_research_note.md`, `outputs/cross_sectional_holdings.csv`, and `outputs/cross_sectional_momentum.svg`.
+See the published metrics table at `outputs/cross_sectional_metrics.csv` and the interpretation at `outputs/cross_sectional_research_note.md`. The runner generates the selected holdings and portfolio chart locally.
 
 ## Observed results (run dated 2026-12-07)
 
