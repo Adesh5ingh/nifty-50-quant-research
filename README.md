@@ -1,15 +1,16 @@
-# NIFTY 50 Quant Research: Trend Following and Return Dependence
+# Quant Research: Trend, Return Dependence, and 12-1 Momentum
 
-Two reproducible studies using daily NIFTY 50 index data from Yahoo Finance (`^NSEI`). The first compares a long-only 50/200-day moving-average strategy with buy-and-hold. The second tests daily-return autocorrelation and variance ratios for evidence of short-horizon momentum or mean reversion.
+Reproducible Python research on Indian equities. The repository contains two core studies and one exploratory cross-sectional extension:
 
-## Research questions
+1. A moving-average trend filter compared with buy-and-hold, expanded across parameter pairs and NIFTY 50 / NIFTY Bank, with a chronological holdout.
+2. NIFTY 50 daily-return autocorrelation and variance-ratio tests.
+3. An exploratory monthly 12-1 momentum portfolio across a fixed NIFTY 50 constituent snapshot. Its historical results are explicitly flagged as survivorship/look-ahead biased.
 
-1. Did a simple 50/200-day trend filter improve risk-adjusted performance versus holding the index?
-2. Are NIFTY 50 daily returns serially dependent at 1, 5, or 20 trading-day horizons, and do variance ratios differ from a random walk?
+The goal is to make assumptions inspectable and show how conclusions change across assets, parameters, and time periods. This is historical research, not investment advice.
 
-These are descriptive historical studies, not investment advice. Results depend on data vendor, sample dates, execution assumptions, and index construction. The index series is not a tradable total-return portfolio; dividends, taxes, slippage, and market impact are not modeled.
+## Run it
 
-## Quick start
+Python 3.11+ is recommended. The run downloads adjusted daily closes with `yfinance`, caches them under `data/raw/`, and writes tables and figures under `outputs/`.
 
 ```bash
 python -m venv .venv
@@ -19,40 +20,55 @@ pip install -r requirements.txt
 python -m src.run_all --start 2010-01-01
 ```
 
-Data are downloaded at runtime and cached under `data/raw/`. Outputs are written to `outputs/`: CSV tables, a JSON summary, and figures. Use `--refresh` to redownload. Yahoo Finance availability and terms can change; the script records the retrieval date and data range.
+Useful options:
 
-## Project 1 — moving-average backtest
+```bash
+python -m src.run_all --start 2010-01-01 --cost-bps 10
+python -m src.run_all --start 2010-01-01 --refresh
+```
 
-- Signal: long the index when its adjusted close is above its 200-day simple moving average and the 50-day average is above the 200-day average; otherwise hold cash.
-- Timing: signal at close *t*, position applied to close-to-close return from *t* to *t+1* (one-row shift), avoiding same-close look-ahead.
-- Benchmark: buy-and-hold over the identical evaluation dates.
-- Metrics: cumulative return, annualized geometric return, annualized volatility, Sharpe ratio (zero risk-free rate), and maximum drawdown.
-- Trading friction: configurable one-way basis-point cost charged on absolute position changes; default 5 bps. Cash earns zero.
+`--refresh` redownloads data instead of using local caches. Yahoo Finance availability and historical adjustments can change, so each run writes data-source, date-range, and package metadata.
 
-Warm-up observations needed to calculate moving averages are excluded from the evaluation period. Sharpe uses daily excess returns and 252 sessions per year. The CAGR uses elapsed calendar years.
+## Study 1: moving-average backtest and robustness
 
-## Project 2 — statistical study
+The strategy is long when the close is above its slow simple moving average and its fast average is above the slow average. The signal formed at close *t* applies to the next close-to-close return via a one-row shift. This avoids same-close look-ahead. A configurable one-way fee is charged on position changes; cash earns zero. The benchmark holds the index over the same evaluation dates.
 
-- Daily log returns are tested at lags 1, 5, and 20 using OLS with Newey–West/HAC standard errors (bandwidth 20).
-- Variance ratios compare the variance of q-day returns with q times daily variance, for q = 5, 10, 20. Ratios above one are consistent with persistence; below one with reversal. A heteroskedasticity-robust Lo–MacKinlay-style statistic and two-sided normal p-value are reported.
-- Inference is descriptive and the tests are not independent across horizons. Statistical significance does not establish a profitable trading rule.
+The predeclared pairs are **20/100, 50/200, and 100/200 sessions**, tested on **NIFTY 50 (`^NSEI`) and NIFTY Bank (`^NSEBANK`)**. For each pair and asset, the eligible history is split chronologically: first 70% for training, final 30% as a holdout. The grid is not optimized on the holdout. Metrics include cumulative return, CAGR, annualized volatility, zero-risk-free Sharpe, and maximum drawdown.
 
-## Latest run
+See `outputs/robustness_metrics.csv`, `outputs/robustness_summary.md`, and `outputs/robustness_oos.svg`. This holdout is a single historical regime, not independent evidence of persistent performance. A stronger next step would use multiple walk-forward windows and preserve a final untouched period.
 
-Run on 2026-12-07 using Yahoo Finance data from 2010-01-04 through 2026-12-07 (3,958 evaluated daily returns after the 200-day warm-up). The trend strategy returned 66.42% cumulative / 3.21% CAGR, with 10.45% annualized volatility, 0.36 Sharpe, and -23.04% max drawdown. Buy-and-hold returned 325.42% cumulative / 9.39% CAGR, with 16.46% annualized volatility, 0.64 Sharpe, and -38.44% max drawdown. Thus the tested trend filter reduced realized volatility and drawdown but underperformed on return and Sharpe in this sample.
+## Study 2: return dependence
 
-The autocorrelation tests were not statistically significant (HAC p-values: 0.877, 0.220, and 0.896 at lags 1, 5, and 20). Variance ratios were 1.020, 1.052, and 1.086 at horizons 5, 10, and 20 (robust p-values: 0.784, 0.649, and 0.600). This sample does not provide evidence against the random-walk null at the tested horizons. These results are a point-in-time snapshot; rerunning later can produce different figures and metrics.
+Daily log returns are regressed on lagged returns at 1, 5, and 20 sessions with Newey–West/HAC standard errors (bandwidth 20). The variance-ratio study compares the variance of q-session returns with q times daily variance at q = 5, 10, and 20. Ratios above one are consistent with positive serial dependence; below one are consistent with reversal. The output includes robust test statistics and two-sided p-values.
 
-![Backtest equity curve](outputs/backtest_equity_curve.svg)
+These are descriptive tests. A non-significant p-value does not prove the absence of predictability, and tests across lags are not independent. See `outputs/autocorrelation_tests.csv` and `outputs/variance_ratio_tests.csv`.
 
-![Statistical study charts](outputs/statistical_study.svg)
+## Exploratory extension: cross-sectional 12-1 momentum
 
-## Reproducibility and caveats
+At each month's final available session, the score is `close[t-21] / close[t-252] - 1`: approximately a 12-month return with the most recent month skipped. The portfolio holds the equal-weight top 10% of eligible names. Month-end signals are applied to the next session's return. Costs are charged on one-way portfolio turnover. The benchmark is NIFTY 50 buy-and-hold.
 
-Python and package versions are pinned in `requirements.txt`. The download script uses adjusted close and saves the retrieved series as CSV, so subsequent analysis can be rerun without another download. Inspect `outputs/run_metadata.json` for the actual sample and run details. Yahoo Finance data are third-party, can be revised, and are provided without a guarantee of completeness. Past performance does not predict future results.
+**Critical limitation:** `config/nifty50_members_2026-11-25.csv` is today's (snapshot-date) member list applied backward. This omits historical removals and failures and can include companies before they joined. It creates survivorship and look-ahead bias. The stock-level return is **illustrative only** and must not be presented as a valid historical index strategy. A defensible study needs point-in-time constituent membership, delisted securities, validated corporate actions, and more realistic execution costs.
 
-## Resume bullet (edit to match your verified results)
+See `outputs/cross_sectional_metrics.csv`, `outputs/cross_sectional_research_note.md`, `outputs/cross_sectional_holdings.csv`, and `outputs/cross_sectional_momentum.svg`.
 
-> Built a reproducible Python research pipeline to backtest a cost-aware NIFTY 50 trend filter against buy-and-hold and test return autocorrelation/variance ratios with HAC-robust inference; reported annualized return, volatility, Sharpe, drawdown, and statistical significance.
+## Observed results (run dated 2026-12-07)
 
-Replace this with quantified results only after running the analysis and reviewing the data and assumptions.
+The 50/200 NIFTY 50 rule's final 30% holdout (2022-02-11 to 2026-12-07) produced 0.12% CAGR, 9.46% volatility, 0.06 Sharpe, and -15.96% max drawdown; buy-and-hold over those same dates produced 8.30% CAGR, 13.80% volatility, 0.66 Sharpe, and -15.77% max drawdown. Across all three predeclared pairs on both indices, the trend rule had lower holdout CAGR and Sharpe than buy-and-hold. Drawdown effects varied by asset and pair. This supports the original underperformance conclusion while showing that a lower volatility does not necessarily mean a better risk-adjusted result.
+
+The fixed-snapshot cross-sectional portfolio recorded 25.46% holdout CAGR, 22.89% volatility, 1.13 Sharpe, and -23.44% max drawdown, versus 9.64%, 13.46%, 0.77, and -15.77% for NIFTY 50 buy-and-hold. **Do not present this apparent outperformance as evidence of alpha:** the fixed current-constituent universe introduces survivorship and look-ahead bias. Results and sample details are in the output CSVs and metadata.
+
+## Design and caveats
+
+- Price-based index backtests are not total-return portfolios; dividends, taxes, financing, market impact, and tracking error are not modeled.
+- Adjusted stock prices come from a third-party data vendor and may be revised. Results can vary with data availability and constituent snapshot date.
+- Parameter sensitivity and one holdout reduce the risk of relying on one pair, but do not eliminate multiple-testing, regime, or implementation risks.
+- Cross-sectional historical returns use a fixed current universe and are biased as described above.
+- Historical results do not predict future performance.
+
+## Results and learning notes
+
+Each run updates compact CSV summaries, SVG charts, run metadata, and the research note under `outputs/`. The notes report the actual sample dates and results rather than hard-coding old numbers. Interview explanations and resume wording are in [`docs/quant_interview_prep.md`](docs/quant_interview_prep.md) and [`docs/resume_notes.md`](docs/resume_notes.md). Replace course and CGPA placeholders only with facts from your transcript.
+
+## Tools
+
+Python · pandas · NumPy · SciPy · statsmodels · yfinance · matplotlib · Git
