@@ -7,6 +7,9 @@ import platform
 from datetime import datetime, timezone
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -68,17 +71,27 @@ def performance_metrics(returns: pd.Series) -> dict[str, float]:
     }
 
 
-def run_backtest(prices: pd.Series, cost_bps: float = 5.0) -> tuple[pd.DataFrame, pd.DataFrame]:
+def run_backtest(
+    prices: pd.Series,
+    cost_bps: float = 5.0,
+    fast_window: int = 50,
+    slow_window: int = 200,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if fast_window <= 0 or slow_window <= 0 or fast_window >= slow_window:
+        raise ValueError("Moving-average windows must satisfy 0 < fast_window < slow_window.")
     frame = pd.DataFrame({"price": prices})
     frame["return"] = frame["price"].pct_change()
-    frame["sma_50"] = frame["price"].rolling(50, min_periods=50).mean()
-    frame["sma_200"] = frame["price"].rolling(200, min_periods=200).mean()
-    signal = ((frame["price"] > frame["sma_200"]) & (frame["sma_50"] > frame["sma_200"])).astype(float)
+    frame[f"sma_{fast_window}"] = frame["price"].rolling(fast_window, min_periods=fast_window).mean()
+    frame[f"sma_{slow_window}"] = frame["price"].rolling(slow_window, min_periods=slow_window).mean()
+    signal = (
+        (frame["price"] > frame[f"sma_{slow_window}"])
+        & (frame[f"sma_{fast_window}"] > frame[f"sma_{slow_window}"])
+    ).astype(float)
     frame["position"] = signal.shift(1).fillna(0.0)
     frame["turnover"] = frame["position"].diff().abs().fillna(frame["position"].abs())
     frame["strategy_return"] = frame["position"] * frame["return"] - frame["turnover"] * cost_bps / 10_000
     frame["buy_hold_return"] = frame["return"]
-    frame = frame.dropna(subset=["sma_200", "return"]).copy()
+    frame = frame.dropna(subset=[f"sma_{slow_window}", "return"]).copy()
     metrics = pd.DataFrame({
         "Moving-average strategy": performance_metrics(frame["strategy_return"]),
         "Buy and hold": performance_metrics(frame["buy_hold_return"]),
@@ -248,6 +261,11 @@ def main() -> None:
     print("\nBacktest metrics\n", metrics.to_string(float_format=lambda x: f"{x:.4f}"))
     print("\nAutocorrelation tests\n", auto.to_string(index=False, float_format=lambda x: f"{x:.5f}"))
     print("\nVariance-ratio tests\n", vr.to_string(index=False, float_format=lambda x: f"{x:.5f}"))
+    from src.robustness import run_robustness
+    from src.cross_sectional_momentum import run_cross_sectional_momentum
+
+    run_robustness(args.start, args.cost_bps, args.refresh)
+    run_cross_sectional_momentum(args.start, args.cost_bps, args.refresh)
     print(f"\nOutputs written to {OUTPUT_DIR}")
 
 
