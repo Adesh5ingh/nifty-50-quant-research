@@ -1,0 +1,7 @@
+period,portfolio,start_date,end_date,universe_size_downloaded,cost_bps_per_one_way_turnover,constituent_snapshot,total_return,cagr,annualized_volatility,sharpe_zero_rf,max_drawdown,observations
+full_sample,"12-1 top-decile, equal weight, net of estimated costs",2011-01-05,2026-12-07,50,5.00000000,2026-11-25,36.08136330,0.25476191,0.22573287,1.14151226,-0.41125608,3925
+full_sample,NIFTY 50 buy-and-hold,2011-01-05,2026-12-07,50,5.00000000,2026-11-25,3.25266806,0.09518451,0.16406845,0.64899344,-0.38439852,3925
+train_70pct,"12-1 top-decile, equal weight, net of estimated costs",2011-01-05,2022-02-25,50,5.00000000,2026-11-25,11.56339150,0.25504792,0.22438827,1.14799022,-0.41125608,2747
+train_70pct,NIFTY 50 buy-and-hold,2011-01-05,2022-02-25,50,5.00000000,2026-11-25,1.74072943,0.09472402,0.17521461,0.61608168,-0.38439852,2747
+out_of_sample_30pct,"12-1 top-decile, equal weight, net of estimated costs",2022-02-28,2026-12-07,50,5.00000000,2026-11-25,1.95154085,0.25458445,0.22893375,1.12638015,-0.23439087,1178
+out_of_sample_30pct,NIFTY 50 buy-and-hold,2022-02-28,2026-12-07,50,5.00000000,2026-11-25,0.55165556,0.09643183,0.13460443,0.76563626,-0.15766678,1178
