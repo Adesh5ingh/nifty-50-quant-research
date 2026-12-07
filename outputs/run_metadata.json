@@ -1,0 +1,18 @@
+{
+  "ticker": "^NSEI",
+  "source": "local Yahoo Finance cache",
+  "retrieved_at_utc": "2026-12-07T10:30:30.906864+00:00",
+  "requested_start": "2010-01-01",
+  "sample_start": "2010-01-04",
+  "sample_end": "2026-12-07",
+  "price_observations": 4157,
+  "strategy_cost_bps_one_way": 5.0,
+  "annualization_sessions": 252,
+  "risk_free_rate": 0,
+  "python": "3.13.1",
+  "numpy": "2.2.6",
+  "pandas": "2.3.1",
+  "scipy": "1.16.0",
+  "statsmodels": "0.14.5",
+  "yfinance": "0.2.65"
+}
