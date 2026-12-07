@@ -67,7 +67,7 @@ The fixed-snapshot cross-sectional portfolio recorded 25.46% holdout CAGR, 22.89
 
 ## Results and learning notes
 
-Each run updates compact CSV summaries, SVG charts, run metadata, and the research note under `outputs/`. The notes report the actual sample dates and results rather than hard-coding old numbers. Interview explanations and resume wording are in [`docs/quant_interview_prep.md`](docs/quant_interview_prep.md) and [`docs/resume_notes.md`](docs/resume_notes.md). Replace course and CGPA placeholders only with facts from your transcript.
+Each run updates compact CSV summaries, SVG charts, run metadata, and the research note under `outputs/`. The notes report the actual sample dates and results rather than hard-coding old numbers. Interview explanations and resume wording are in [`docs/quant_interview_prep.md`](docs/quant_interview_prep.md) and [`docs/resume_notes.md`](docs/resume_notes.md). 
 
 ## Tools
 
